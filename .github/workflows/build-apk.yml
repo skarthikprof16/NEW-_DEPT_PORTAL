@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'capacitor.config.json', 'package.json', 'icon.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Stamp build number into index.html
+        run: |
+          sed -i "s/__BUILD_VERSION__/${{ github.run_number }}/g; s#__REPO__#${{ github.repository }}#g" www/index.html
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Set versionCode
+        run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+      - name: Build APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Sign with fixed key (so updates install over old app)
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          cp android/app/build/outputs/apk/debug/app-debug.apk DeptPortal.apk
+          $APKSIGNER sign --ks release.keystore --ks-key-alias dept --ks-pass pass:deptportal123 --key-pass pass:deptportal123 DeptPortal.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          files: DeptPortal.apk
+          make_latest: true
