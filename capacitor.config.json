@@ -1,0 +1,6 @@
+{
+  "appId": "com.college.deptportal",
+  "appName": "Dept Portal",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
