@@ -1,6 +1,6 @@
 {
   "appId": "com.college.deptportal",
-  "appName": "Dept Portal",
+  "appName": "CSE PORTAL",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }
